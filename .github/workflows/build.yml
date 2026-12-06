@@ -8,6 +8,18 @@ on:
   workflow_dispatch:
 
 jobs:
+  live-apis:
+    name: Check download APIs (Paper, Purpur, Fabric, Spigot, Modrinth)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node test/live-api.js
+
   build:
     runs-on: windows-latest
     permissions:

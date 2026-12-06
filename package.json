@@ -1,7 +1,7 @@
 {
   "name": "mc-server-launcher",
   "productName": "MC Server Launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Create, run and publicly host Paper, Purpur, Spigot and Fabric Minecraft servers on Windows.",
   "main": "src/main/main.js",
   "author": "Twisted-Fantasy",

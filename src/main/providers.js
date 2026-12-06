@@ -31,34 +31,39 @@ async function listVersions(type) {
   return versions;
 }
 
-// ---------- Paper (PaperMC Fill API v3, with the old v2 API as a fallback) ----------
+// ---------- Paper (PaperMC Fill API v3; the old v2 API was shut down) ----------
+const FILL = 'https://fill.papermc.io/v3/projects/paper';
+
 async function paperVersions() {
-  try {
-    const data = await http.getJson('https://fill.papermc.io/v3/projects/paper');
-    return Object.values(data.versions || {}).flat();
-  } catch (e) {
-    const data = await http.getJson('https://api.papermc.io/v2/projects/paper');
-    return data.versions || [];
-  }
+  const data = await http.getJson(`${FILL}/versions`);
+  const list = Array.isArray(data) ? data : (data.versions || []);
+  const ids = list.map((v) => (typeof v === 'string' ? v : (v.version && v.version.id) || v.id)).filter(Boolean);
+  if (ids.length) return ids;
+  // Older response shape: GET /projects/paper -> { versions: { "1.21": ["1.21.11", ...] } }
+  const project = await http.getJson(FILL);
+  return Object.values(project.versions || {}).flat();
+}
+
+/** Pick the newest STABLE build, or the newest build of any channel if there is no stable one yet. */
+function pickPaperBuild(builds) {
+  const sorted = [...builds].sort((a, b) => Number(b.id) - Number(a.id));
+  return sorted.find((b) => String(b.channel).toUpperCase() === 'STABLE') || sorted[0];
 }
 
 async function paperDownload(version) {
-  try {
-    const build = await http.getJson(`https://fill.papermc.io/v3/projects/paper/versions/${version}/builds/latest`);
-    const dl = build.downloads && (build.downloads['server:default'] || Object.values(build.downloads)[0]);
-    if (!dl || !dl.url) throw new Error('No download in build info');
-    return { url: dl.url, name: dl.name || `paper-${version}-${build.id}.jar`, sha256: dl.checksums && dl.checksums.sha256, build: build.id };
-  } catch (e) {
-    const data = await http.getJson(`https://api.papermc.io/v2/projects/paper/versions/${version}/builds`);
-    const builds = data.builds || [];
-    const pick = [...builds].reverse().find((b) => b.channel === 'default') || builds[builds.length - 1];
-    if (!pick) throw new Error(`No Paper builds for ${version}`);
-    const app = pick.downloads.application;
-    return {
-      url: `https://api.papermc.io/v2/projects/paper/versions/${version}/builds/${pick.build}/downloads/${app.name}`,
-      name: app.name, sha256: app.sha256, build: pick.build,
-    };
-  }
+  const data = await http.getJson(`${FILL}/versions/${encodeURIComponent(version)}/builds`);
+  const builds = Array.isArray(data) ? data : (data.builds || []);
+  const build = pickPaperBuild(builds);
+  if (!build) throw new Error(`PaperMC has no builds for ${version} yet.`);
+  const dl = build.downloads && (build.downloads['server:default'] || Object.values(build.downloads)[0]);
+  if (!dl || !dl.url) throw new Error(`PaperMC build ${build.id} for ${version} has no server download.`);
+  return {
+    url: dl.url,
+    name: dl.name || `paper-${version}-${build.id}.jar`,
+    sha256: dl.checksums && dl.checksums.sha256,
+    build: build.id,
+    channel: build.channel,
+  };
 }
 
 // ---------- Purpur ----------
@@ -160,6 +165,7 @@ async function install(type, version, serverDir, { onProgress = () => {}, onLog 
       : type === 'fabric' ? await fabricDownload(version)
         : null;
   if (!info) throw new Error(`Unknown server software: ${type}`);
+  if (info.channel && String(info.channel).toUpperCase() !== 'STABLE') onLog(`Note: no stable ${type} build for ${version} yet, using ${String(info.channel).toLowerCase()} build ${info.build}.`);
   onLog(`Downloading ${info.name}...`);
   await http.download(info.url, path.join(serverDir, info.name), { onProgress: progress(info.name), sha256: info.sha256 });
   return { jar: info.name, build: info.build };

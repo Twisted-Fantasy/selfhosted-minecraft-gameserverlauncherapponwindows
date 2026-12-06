@@ -25,12 +25,19 @@ const modrinth = require('../src/main/modrinth');
 
 test('Paper via Fill v3', async () => {
   routes = {
-    'https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest': {
-      id: 42, channel: 'STABLE',
-      downloads: { 'server:default': { name: 'paper-26.3-42.jar', checksums: { sha256: sha('sha256', 'PAPERJAR') }, url: 'https://fill-data.papermc.io/v1/objects/abc/paper-26.3-42.jar' } },
-    },
-    'https://fill.papermc.io/v3/projects/paper': { project: { id: 'paper' }, versions: { '26.3': ['26.3', '26.3-rc1'], '1.21': ['1.21.11', '1.21.10'] } },
+    'https://fill.papermc.io/v3/projects/paper/versions/26.3/builds': [
+      { id: 40, channel: 'STABLE', downloads: { 'server:default': { name: 'paper-26.3-40.jar', url: 'https://fill-data.papermc.io/v1/objects/old/paper-26.3-40.jar' } } },
+      { id: 43, channel: 'BETA', downloads: { 'server:default': { name: 'paper-26.3-43.jar', url: 'https://fill-data.papermc.io/v1/objects/beta/paper-26.3-43.jar' } } },
+      { id: 42, channel: 'STABLE', downloads: { 'server:default': { name: 'paper-26.3-42.jar', checksums: { sha256: sha('sha256', 'PAPERJAR') }, size: 8, url: 'https://fill-data.papermc.io/v1/objects/abc/paper-26.3-42.jar' } } },
+    ],
+    'https://fill.papermc.io/v3/projects/paper/versions/26.4/builds': [
+      { id: 3, channel: 'ALPHA', downloads: { 'server:default': { name: 'paper-26.4-3.jar', url: 'https://fill-data.papermc.io/v1/objects/a/paper-26.4-3.jar' } } },
+    ],
+    'https://fill.papermc.io/v3/projects/paper/versions': { versions: [
+      { version: { id: '26.3' } }, { version: { id: '26.3-rc1' } }, { version: { id: '1.21.11' } }, { version: { id: '1.21.10' } },
+    ] },
     'https://fill-data.papermc.io/v1/objects/abc/paper-26.3-42.jar': 'PAPERJAR',
+    'https://fill-data.papermc.io/v1/objects/a/paper-26.4-3.jar': 'ALPHAJAR',
   };
   assert.deepStrictEqual(await providers.listVersions('paper'), ['26.3', '1.21.11', '1.21.10']);
   const dir = tmp();
@@ -39,6 +46,12 @@ test('Paper via Fill v3', async () => {
   assert.deepStrictEqual(r, { jar: 'paper-26.3-42.jar', build: 42 });
   assert.strictEqual(fs.readFileSync(path.join(dir, r.jar), 'utf8'), 'PAPERJAR');
   assert.ok(progress.length > 0);
+  assert.ok(!calls.some((c) => c.includes('api.papermc.io')), 'must not call the shut-down v2 API');
+  // No stable build yet: falls back to the newest build and says so.
+  const logs = [];
+  const r2 = await providers.install('paper', '26.4', tmp(), { onLog: (l) => logs.push(l) });
+  assert.strictEqual(r2.jar, 'paper-26.4-3.jar');
+  assert.ok(logs.some((l) => l.includes('alpha build 3')));
 });
 
 test('Paper checksum mismatch is rejected and leaves no file', async () => {
@@ -48,18 +61,9 @@ test('Paper checksum mismatch is rejected and leaves no file', async () => {
   assert.deepStrictEqual(fs.readdirSync(dir), []);
 });
 
-test('Paper falls back to v2 API', async () => {
-  routes = {
-    'https://api.papermc.io/v2/projects/paper/versions/1.20.4/builds/499/downloads/': 'OLDJAR',
-    'https://api.papermc.io/v2/projects/paper/versions/1.20.4/builds': { builds: [
-      { build: 498, channel: 'default', downloads: { application: { name: 'paper-1.20.4-498.jar', sha256: 'x' } } },
-      { build: 499, channel: 'default', downloads: { application: { name: 'paper-1.20.4-499.jar', sha256: sha('sha256', 'OLDJAR') } } },
-      { build: 500, channel: 'experimental', downloads: { application: { name: 'paper-1.20.4-500.jar', sha256: 'y' } } },
-    ] },
-  };
-  const dir = tmp();
-  const r = await providers.install('paper', '1.20.4', dir);
-  assert.strictEqual(r.jar, 'paper-1.20.4-499.jar');
+test('Paper reports a clear error when a version has no builds', async () => {
+  routes = { 'https://fill.papermc.io/v3/projects/paper/versions/9.9/builds': [] };
+  await assert.rejects(providers.install('paper', '9.9', tmp()), /no builds for 9\.9/);
 });
 
 test('Purpur', async () => {
