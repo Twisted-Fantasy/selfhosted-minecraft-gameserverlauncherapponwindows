@@ -1,0 +1,39 @@
+{
+  "name": "mc-server-launcher",
+  "productName": "MC Server Launcher",
+  "version": "1.0.0",
+  "description": "Create, run and publicly host Paper, Purpur, Spigot and Fabric Minecraft servers on Windows.",
+  "main": "src/main/main.js",
+  "author": "Twisted-Fantasy",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "io.twistedfantasy.mcserverlauncher",
+    "productName": "MC Server Launcher",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json"],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "MC Server Launcher"
+    },
+    "portable": { "artifactName": "MC-Server-Launcher-Portable-${version}.exe" }
+  }
+}

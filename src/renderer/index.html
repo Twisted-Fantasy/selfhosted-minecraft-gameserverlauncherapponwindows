@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>MC Server Launcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">⛏</div>
+        <div>
+          <div class="brand-name">MC Server Launcher</div>
+          <div class="brand-sub" id="sys-info">&nbsp;</div>
+        </div>
+      </div>
+      <button class="btn primary block" id="btn-new">+ New server</button>
+      <div class="server-list" id="server-list"></div>
+      <div class="sidebar-foot">
+        <button class="link" id="btn-servers-dir" title="Change where servers are stored">Servers folder…</button>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div class="empty" id="empty-state">
+        <div class="empty-icon">🧱</div>
+        <h2>No server selected</h2>
+        <p>Create your first server to get started. Each server gets its own folder with its own world, plugins and settings.</p>
+        <button class="btn primary" id="btn-new-empty">+ Create a server</button>
+      </div>
+
+      <section id="server-view" hidden>
+        <header class="server-head">
+          <div class="head-left">
+            <h1 id="sv-name">Server</h1>
+            <div class="badges">
+              <span class="badge" id="sv-software"></span>
+              <span class="badge" id="sv-version"></span>
+              <span class="pill" id="sv-state">Stopped</span>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button class="btn success" id="btn-start">▶ Start</button>
+            <button class="btn" id="btn-restart">↻ Restart</button>
+            <button class="btn danger" id="btn-stop">■ Stop</button>
+            <button class="btn ghost" id="btn-folder" title="Open server folder">📁</button>
+          </div>
+        </header>
+
+        <div class="connect-bar">
+          <div class="connect-item">
+            <span class="label">Friends join with</span>
+            <code id="ip-public">detecting…</code>
+            <button class="icon-btn" data-copy="ip-public" title="Copy">⧉</button>
+          </div>
+          <div class="connect-item">
+            <span class="label">Same Wi-Fi / LAN</span>
+            <code id="ip-local">…</code>
+            <button class="icon-btn" data-copy="ip-local" title="Copy">⧉</button>
+          </div>
+          <div class="connect-item">
+            <span class="label">This PC</span>
+            <code id="ip-self">localhost</code>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="label">CPU</span><b id="st-cpu">–</b></div>
+            <div class="stat"><span class="label">RAM</span><b id="st-ram">–</b></div>
+            <div class="stat"><span class="label">Players</span><b id="st-players">0</b></div>
+          </div>
+        </div>
+
+        <nav class="tabs" id="tabs">
+          <button data-tab="console" class="active">Console</button>
+          <button data-tab="addons" id="tab-addons-btn">Plugins</button>
+          <button data-tab="resources">Resources</button>
+          <button data-tab="settings">Settings</button>
+          <button data-tab="network">Network &amp; IP</button>
+        </nav>
+
+        <div class="tab-body">
+          <!-- Console -->
+          <div class="tab" data-tab="console">
+            <div class="console" id="console"></div>
+            <form class="console-input" id="console-form">
+              <span class="prompt">&gt;</span>
+              <input id="console-cmd" autocomplete="off" placeholder="Type a server command (e.g. op YourName, say hello, whitelist add Name)">
+              <button class="btn" type="submit">Send</button>
+            </form>
+            <div class="players-row" id="players-row"></div>
+          </div>
+
+          <!-- Plugins / Mods -->
+          <div class="tab" data-tab="addons" hidden>
+            <div class="addons-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <h3 id="addons-installed-title">Installed plugins</h3>
+                  <div>
+                    <button class="btn small" id="btn-addon-add">Add .jar files…</button>
+                    <button class="btn small ghost" id="btn-addon-folder">Open folder</button>
+                  </div>
+                </div>
+                <div class="dropzone" id="dropzone">Drop <b>.jar</b> files here to install them</div>
+                <div class="addon-list" id="addon-list"></div>
+                <p class="hint" id="addons-hint">Changes take effect after a server restart.</p>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <h3>Browse Modrinth</h3>
+                  <span class="hint" id="mr-filter"></span>
+                </div>
+                <form id="mr-form" class="row">
+                  <input id="mr-query" placeholder="Search (e.g. EssentialsX, LuckPerms, WorldEdit)…">
+                  <button class="btn" type="submit">Search</button>
+                </form>
+                <div class="mr-results" id="mr-results"></div>
+                <div class="row center"><button class="btn small ghost" id="mr-more" hidden>Load more</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resources -->
+          <div class="tab" data-tab="resources" hidden>
+            <div class="panel narrow">
+              <h3>Memory (RAM)</h3>
+              <div class="field">
+                <label>Maximum RAM <b id="ram-max-label"></b></label>
+                <input type="range" id="ram-max" min="512" step="256">
+                <div class="hint" id="ram-hint"></div>
+              </div>
+              <div class="field">
+                <label>Starting RAM <b id="ram-min-label"></b></label>
+                <input type="range" id="ram-min" min="256" step="256">
+              </div>
+              <h3>CPU</h3>
+              <div class="field">
+                <label>CPU threads the server may use <b id="cpu-label"></b></label>
+                <input type="range" id="cpu-cores" min="0" step="1">
+                <div class="hint">Lower this to keep your PC responsive while the server runs.</div>
+              </div>
+              <div class="field">
+                <label>Process priority</label>
+                <select id="cpu-priority">
+                  <option value="low">Low</option>
+                  <option value="belowNormal">Below normal</option>
+                  <option value="normal">Normal</option>
+                  <option value="aboveNormal">Above normal</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <h3>Java</h3>
+              <div class="field">
+                <label>JVM tuning</label>
+                <select id="jvm-preset">
+                  <option value="aikar">Optimized (Aikar's flags, recommended)</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Extra JVM arguments</label>
+                <input id="jvm-extra" placeholder="optional, e.g. -Dfile.encoding=UTF-8">
+              </div>
+              <div class="field">
+                <label>Custom Java executable</label>
+                <input id="java-path" placeholder="Leave empty to download the right Java automatically">
+              </div>
+              <label class="check"><input type="checkbox" id="auto-restart"> Restart automatically if the server crashes</label>
+              <div class="row end">
+                <span class="hint" id="res-saved"></span>
+                <button class="btn primary" id="btn-res-save">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings -->
+          <div class="tab" data-tab="settings" hidden>
+            <div class="settings-grid">
+              <div class="panel">
+                <h3>Game settings</h3>
+                <div class="form-grid" id="props-common"></div>
+                <details>
+                  <summary>All server.properties</summary>
+                  <div class="props-all" id="props-all"></div>
+                </details>
+                <div class="row end">
+                  <span class="hint" id="props-saved"></span>
+                  <button class="btn primary" id="btn-props-save">Save</button>
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Server</h3>
+                <div class="field"><label>Display name</label><input id="set-name"></div>
+                <div class="field">
+                  <label>Minecraft version</label>
+                  <div class="row"><select id="set-version"></select><button class="btn" id="btn-change-version">Change</button></div>
+                  <div class="hint">Back up your world before changing versions. Downgrading is not supported by Minecraft.</div>
+                </div>
+                <div class="row">
+                  <button class="btn" id="btn-save-name">Save name</button>
+                  <button class="btn" id="btn-reinstall">Reinstall / update server jar</button>
+                </div>
+                <h3 class="danger-title">Danger zone</h3>
+                <button class="btn danger" id="btn-delete">Delete server and its folder</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network -->
+          <div class="tab" data-tab="network" hidden>
+            <div class="panel narrow">
+              <h3>Server address</h3>
+              <table class="ip-table">
+                <tr><td>Public (internet)</td><td><code id="net-public">…</code></td><td><button class="btn small" data-copy="net-public">Copy</button></td></tr>
+                <tr><td>Local network</td><td><code id="net-local">…</code></td><td><button class="btn small" data-copy="net-local">Copy</button></td></tr>
+                <tr><td>Port</td><td><code id="net-port">…</code></td><td></td></tr>
+              </table>
+              <div class="hint" id="net-other-ips"></div>
+
+              <h3>Public hosting checklist</h3>
+              <div class="check-list">
+                <div class="check-item"><span class="dot" id="dot-fw"></span><div><b>Windows Firewall</b><div class="hint">Allows other computers to connect to this port.</div></div><button class="btn small" id="btn-fw">Allow</button></div>
+                <div class="check-item"><span class="dot" id="dot-upnp"></span><div><b>Router port forwarding (UPnP)</b><div class="hint" id="upnp-hint">Opens the port on your router automatically when the server starts (if UPnP is enabled on the router).</div></div><button class="btn small" id="btn-upnp">Open now</button></div>
+                <div class="check-item"><span class="dot" id="dot-reach"></span><div><b>Reachable from the internet</b><div class="hint" id="reach-hint">Start the server, then test.</div></div><button class="btn small" id="btn-reach">Test</button></div>
+              </div>
+              <label class="check"><input type="checkbox" id="upnp-auto"> Open the router port automatically when this server starts</label>
+
+              <details class="help">
+                <summary>Friends still can't join?</summary>
+                <ol>
+                  <li>Make sure the server shows <b>Running</b> and that you can join with <code>localhost</code> yourself.</li>
+                  <li>If UPnP fails, log in to your router (usually <code>192.168.1.1</code> or <code>192.168.0.1</code>) and forward <b>TCP</b> port <code class="port-ref">25565</code> to <code class="lan-ref">this PC's LAN IP</code>.</li>
+                  <li>If your router's WAN address starts with <code>100.64–100.127</code>, <code>10.</code> or <code>192.168.</code>, your ISP uses CGNAT and port forwarding cannot work. Use a free tunnel such as <a href="https://playit.gg" target="_blank">playit.gg</a> instead.</li>
+                  <li>Your public IP can change. Consider a free dynamic DNS name (e.g. <a href="https://www.duckdns.org" target="_blank">DuckDNS</a>).</li>
+                  <li>Keep <b>online-mode</b> on and use a whitelist for private servers.</li>
+                </ol>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- New server dialog -->
+  <dialog id="dlg-new">
+    <form method="dialog" id="new-form">
+      <h2>Create a new server</h2>
+      <div class="field"><label>Server name</label><input id="new-name" required maxlength="60" placeholder="My Survival Server"></div>
+      <label>Server software</label>
+      <div class="software-grid" id="new-software"></div>
+      <div class="row">
+        <div class="field grow"><label>Minecraft version</label><select id="new-version" required><option>Loading…</option></select></div>
+        <div class="field"><label>Port</label><input id="new-port" type="number" min="1024" max="65535" value="25565"></div>
+      </div>
+      <div class="field">
+        <label>Maximum RAM <b id="new-ram-label"></b></label>
+        <input type="range" id="new-ram" min="1024" step="512">
+      </div>
+      <label class="check"><input type="checkbox" id="new-eula" required> I accept the <a href="https://aka.ms/MinecraftEULA" target="_blank">Minecraft EULA</a></label>
+      <div class="task" id="new-task" hidden>
+        <div class="progress"><div class="bar" id="new-bar"></div></div>
+        <div class="task-label" id="new-task-label"></div>
+        <pre class="task-log" id="new-task-log"></pre>
+      </div>
+      <div class="error" id="new-error"></div>
+      <div class="row end">
+        <button class="btn ghost" value="cancel" formnovalidate id="new-cancel">Cancel</button>
+        <button class="btn primary" id="new-create" value="default">Create server</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Generic task dialog -->
+  <dialog id="dlg-task">
+    <h2 id="task-title">Working…</h2>
+    <div class="progress"><div class="bar" id="task-bar"></div></div>
+    <div class="task-label" id="task-label"></div>
+    <pre class="task-log" id="task-log"></pre>
+    <div class="error" id="task-error"></div>
+    <div class="row end"><button class="btn" id="task-close" disabled>Close</button></div>
+  </dialog>
+
+  <div id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
